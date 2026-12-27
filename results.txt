@@ -1,0 +1,152 @@
+> d <- read.csv("voyat_clean.csv", encoding = "UTF-8")
+> nrow(d)
+[1] 157
+> colSums(is.na(d))
+      p1       q1       p2       p3       q2       b1       b2      wtp 
+       0        0        0        0        0        0        0        0 
+     age   gender     live   travel organize     cond 
+       0        0        0        0        0        0 
+> d$premium <- rowMeans(d[, c("p1", "p2", "p3")])
+> d$quality <- rowMeans(d[, c("q1", "q2")])
+> d$purchase <- rowMeans(d[, c("b1", "b2")])
+> cor(d$premium, d$quality)
+[1] 0.7827566
+> aggregate(cbind(premium, quality, purchase, wtp) ~ 
++     cond, data = d, FUN = mean)
+  cond  premium  quality purchase      wtp
+1    A 4.544872 5.096154 5.019231 19.84615
+2    B 5.224242 5.581818 5.390909 26.14545
+3    C 5.820000 5.770000 5.330000 30.72000
+> aggregate(wtp ~ cond, data = d, FUN = median)
+  cond wtp
+1    A  15
+2    B  20
+3    C  25
+> A <- d$wtp[d$cond == "A"]
+> B <- d$wtp[d$cond == "B"]
+> C <- d$wtp[d$cond == "C"]
+> bundling <- t.test(B, A, var.equal = TRUE)
+> branding <- t.test(C, B, var.equal = TRUE)
+> both <- t.test(C, A, var.equal = TRUE)
+> bundling
+
+	Two Sample t-test
+
+data:  B and A
+t = 1.5449, df = 105, p-value = 0.1254
+alternative hypothesis: true difference in means is not equal to 0
+95 percent confidence interval:
+ -1.785457 14.384058
+sample estimates:
+mean of x mean of y 
+ 26.14545  19.84615 
+
+> branding
+
+	Two Sample t-test
+
+data:  C and B
+t = 1.1334, df = 103, p-value = 0.2597
+alternative hypothesis: true difference in means is not equal to 0
+95 percent confidence interval:
+ -3.430146 12.579236
+sample estimates:
+mean of x mean of y 
+ 30.72000  26.14545 
+
+> both
+
+	Two Sample t-test
+
+data:  C and A
+t = 2.6267, df = 100, p-value = 0.009977
+alternative hypothesis: true difference in means is not equal to 0
+95 percent confidence interval:
+  2.660799 19.086893
+sample estimates:
+mean of x mean of y 
+ 30.72000  19.84615 
+
+> p.adjust(c(bundling = bundling$p.value, branding = branding$p.value, 
++     both = both$p.value), method = "holm")
+  bundling   branding       both 
+0.25074588 0.25967677 0.02993152 
+> t.test(B[B < 100], A[A < 100], var.equal = TRUE)
+
+	Two Sample t-test
+
+data:  B[B < 100] and A[A < 100]
+t = 3.0451, df = 102, p-value = 0.00296
+alternative hypothesis: true difference in means is not equal to 0
+95 percent confidence interval:
+  2.882289 13.652526
+sample estimates:
+mean of x mean of y 
+ 24.40741  16.14000 
+
+> t.test(C[C < 100], B[B < 100], var.equal = TRUE)
+
+	Two Sample t-test
+
+data:  C[C < 100] and B[B < 100]
+t = 1.737, df = 102, p-value = 0.0854
+alternative hypothesis: true difference in means is not equal to 0
+95 percent confidence interval:
+ -0.8957105 13.5208957
+sample estimates:
+mean of x mean of y 
+ 30.72000  24.40741 
+
+> d$frequent <- grepl("^3|^5", d$travel)
+> table(d$travel, d$frequent)
+                          
+                           FALSE TRUE
+  1–2 trips per year          79    0
+  3–4 trips per year           0   53
+  5 or more trips per year     0   11
+  Almost never                14    0
+> aggregate(wtp ~ cond + frequent, data = d, FUN = mean)
+  cond frequent      wtp
+1    A    FALSE 20.20000
+2    B    FALSE 24.06250
+3    C    FALSE 26.35484
+4    A     TRUE 19.36364
+5    B     TRUE 29.04348
+6    C     TRUE 37.84211
+> without_interaction <- lm(wtp ~ cond + frequent, data = d)
+> with_interaction <- lm(wtp ~ cond * frequent, data = d)
+> anova(without_interaction, with_interaction)
+Analysis of Variance Table
+
+Model 1: wtp ~ cond + frequent
+Model 2: wtp ~ cond * frequent
+  Res.Df   RSS Df Sum of Sq      F Pr(>F)
+1    153 66176                           
+2    151 65248  2    927.99 1.0738 0.3443
+> summary(with_interaction)
+
+Call:
+lm(formula = wtp ~ cond * frequent, data = d)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-24.043 -13.364  -6.200   5.938 104.800 
+
+Coefficients:
+                   Estimate Std. Error t value Pr(>|t|)    
+(Intercept)         20.2000     3.7952   5.323 3.64e-07 ***
+condB                3.8625     5.2827   0.731    0.466    
+condC                6.1548     5.3238   1.156    0.249    
+frequentTRUE        -0.8364     5.8348  -0.143    0.886    
+condB:frequentTRUE   5.8173     8.1447   0.714    0.476    
+condC:frequentTRUE  12.3236     8.4099   1.465    0.145    
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 20.79 on 151 degrees of freedom
+Multiple R-squared:  0.07042,	Adjusted R-squared:  0.03964 
+F-statistic: 2.288 on 5 and 151 DF,  p-value: 0.04877
+
+> boxplot(wtp ~ cond, data = d, names = c("Charger only", 
++     "Generic bundle", "Branded kit"), xlab = "", ylab = "Willingness to pay (USD)", 
++     main = "Willingness to pay by condition")
