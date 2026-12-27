@@ -26,7 +26,7 @@ My undergraduate thesis at Waseda University tested whether people will pay more
 - I chose the travel-frequency cut-off after seeing the data, and the subgroups are small.
 
 ## How this was built
-I studied an AI-written version of this analysis, then wrote my own script. I used AI to check it for errors and to add two small checks.
+I finished the thesis and its original analysis well before I used AI on this project. For this re-analysis, I wrote the R script and used AI to check it for errors and to add two small checks.
 
 ## Files
 - `analysis.R`: the analysis
